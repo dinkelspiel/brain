@@ -69,6 +69,13 @@
                     @apply min-w-0 flex-1;
                 }
 
+                &:has(
+                    > div > .node-event:only-child,
+                    > div > .node-reminder:only-child
+                ) {
+                    @apply items-center;
+                }
+
                 &[data-checked='true'] > div > p {
                     @apply text-mauve-500 line-through dark:text-mauve-400;
                 }
@@ -81,6 +88,37 @@
 
         & li > p {
             @apply my-0;
+        }
+
+        /*
+         * An item that starts with an event or reminder has its marker in the
+         * vertical middle of it, which a normal list marker can not do.
+         */
+        & li:has(> .node-event:first-child, > .node-reminder:first-child) {
+            @apply list-none;
+        }
+
+        & li > .node-event,
+        & li > .node-reminder,
+        & li > div > .node-event,
+        & li > div > .node-reminder {
+            @apply my-1;
+        }
+
+        & li > .node-event:first-child,
+        & li > .node-reminder:first-child {
+            @apply relative;
+
+            &::before {
+                @apply absolute top-1/2 right-full mr-3 size-1.5 -translate-y-1/2 rounded-full bg-current content-[''];
+            }
+        }
+
+        & ol > li > .node-event:first-child,
+        & ol > li > .node-reminder:first-child {
+            &::before {
+                @apply mr-0.75 size-auto rounded-none bg-transparent content-[counter(list-item)_'.'];
+            }
         }
 
         & blockquote {

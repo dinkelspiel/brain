@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Document;
+use App\Models\Event;
+use App\Models\Reminder;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Arr;
@@ -58,7 +60,12 @@ describe('after setup', function () {
 });
 
 it('rejects guests on the protected API endpoints', function (string $method, string $route, array $bindings = []) {
-    $models = ['document' => Document::factory()->create(), 'tag' => Tag::factory()->create()];
+    $models = [
+        'document' => Document::factory()->create(),
+        'event' => Event::factory()->create(),
+        'reminder' => Reminder::factory()->create(),
+        'tag' => Tag::factory()->create(),
+    ];
 
     $this->json($method, route($route, Arr::only($models, $bindings)))->assertUnauthorized();
 })->with([
@@ -74,6 +81,19 @@ it('rejects guests on the protected API endpoints', function (string $method, st
     'tags index' => ['GET', 'api.v1.tags.index'],
     'tags store' => ['POST', 'api.v1.tags.store'],
     'tags destroy' => ['DELETE', 'api.v1.tags.destroy', ['tag']],
+    'calendar feed update' => ['PUT', 'api.v1.calendar-feed.update'],
+    'events index' => ['GET', 'api.v1.events.index'],
+    'events store' => ['POST', 'api.v1.events.store'],
+    'events show' => ['GET', 'api.v1.events.show', ['event']],
+    'events update' => ['PUT', 'api.v1.events.update', ['event']],
+    'events destroy' => ['DELETE', 'api.v1.events.destroy', ['event']],
+    'reminders index' => ['GET', 'api.v1.reminders.index'],
+    'reminders store' => ['POST', 'api.v1.reminders.store'],
+    'reminders show' => ['GET', 'api.v1.reminders.show', ['reminder']],
+    'reminders update' => ['PUT', 'api.v1.reminders.update', ['reminder']],
+    'reminders destroy' => ['DELETE', 'api.v1.reminders.destroy', ['reminder']],
+    'reminder completion update' => ['PUT', 'api.v1.reminders.completion.update', ['reminder']],
+    'reminder completion destroy' => ['DELETE', 'api.v1.reminders.completion.destroy', ['reminder']],
     'open documents index' => ['GET', 'api.v1.open-documents.index'],
     'open documents store' => ['POST', 'api.v1.open-documents.store'],
     'open documents destroy' => ['DELETE', 'api.v1.open-documents.destroy', ['document']],

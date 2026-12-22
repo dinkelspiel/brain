@@ -3,36 +3,36 @@ import {
     useMutation,
     useQuery,
     useQueryClient,
-} from '@tanstack/react-query';
-import { toast } from 'sonner';
+} from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
     index,
     show,
     store,
     update,
-} from '@/actions/App/Http/Controllers/Api/V1/DocumentController';
-import search from '@/actions/App/Http/Controllers/Api/V1/DocumentSearchController';
-import * as histories from '@/actions/App/Http/Controllers/Api/V1/DocumentHistoryController';
-import { openDocumentKeys } from '@/hooks/use-open-documents';
-import { apiRequest } from '@/lib/api';
+} from "@/actions/App/Http/Controllers/Api/V1/DocumentController";
+import search from "@/actions/App/Http/Controllers/Api/V1/DocumentSearchController";
+import * as histories from "@/actions/App/Http/Controllers/Api/V1/DocumentHistoryController";
+import { openDocumentKeys } from "@/hooks/use-open-documents";
+import { apiRequest } from "@/lib/api";
 import type {
     DocumentData,
     DocumentHistoryEntry,
     DocumentInput,
     DocumentSearchResult,
-} from '@/types';
+} from "@/types";
 
 type Wrapped<T> = { data: T };
 
 export const documentKeys = {
-    list: ['documents', 'list'] as const,
-    detail: (id: number) => ['documents', 'detail', id] as const,
-    searches: ['documents', 'search'] as const,
+    list: ["documents", "list"] as const,
+    detail: (id: number) => ["documents", "detail", id] as const,
+    searches: ["documents", "search"] as const,
     search: (query: string, tagId?: number) =>
-        ['documents', 'search', query, tagId ?? null] as const,
-    histories: (id: number) => ['documents', 'histories', id] as const,
+        ["documents", "search", query, tagId ?? null] as const,
+    histories: (id: number) => ["documents", "histories", id] as const,
     history: (id: number, historyId: number) =>
-        ['documents', 'histories', id, historyId] as const,
+        ["documents", "histories", id, historyId] as const,
 };
 
 export function useDocuments() {
@@ -60,7 +60,7 @@ export function useDocumentSearch(query: string, tagId?: number) {
                     search({ query: { query, tag: tagId } }),
                 )
             ).data,
-        enabled: query !== '' || tagId !== undefined,
+        enabled: query !== "" || tagId !== undefined,
         placeholderData: keepPreviousData,
     });
 }
@@ -101,7 +101,7 @@ export function useCreateDocument() {
                 document,
             );
             void queryClient.invalidateQueries({ queryKey: documentKeys.list });
-            toast.success('Document created');
+            toast.success("Document created");
         },
         onError: (error) => {
             toast.error(`Could not create the document: ${error.message}`);

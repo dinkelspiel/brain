@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Controllers\Api\V1\CalendarFeedController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\DocumentHistoryController;
 use App\Http\Controllers\Api\V1\DocumentSearchController;
 use App\Http\Controllers\Api\V1\DocumentTagController;
+use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\OpenDocumentController;
+use App\Http\Controllers\Api\V1\ReminderCompletionController;
+use App\Http\Controllers\Api\V1\ReminderController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\SetupController;
 use App\Http\Controllers\Api\V1\TagController;
@@ -31,6 +35,13 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             ->only(['index', 'store', 'destroy']);
 
         Route::apiResource('tags', TagController::class)->only(['index', 'store', 'destroy']);
+
+        Route::put('calendar-feed', CalendarFeedController::class)->name('calendar-feed.update');
+        Route::apiResource('events', EventController::class);
+
+        Route::apiResource('reminders', ReminderController::class);
+        Route::put('reminders/{reminder}/completion', [ReminderCompletionController::class, 'update'])->name('reminders.completion.update');
+        Route::delete('reminders/{reminder}/completion', [ReminderCompletionController::class, 'destroy'])->name('reminders.completion.destroy');
 
         Route::apiResource('open-documents', OpenDocumentController::class)
             ->only(['index', 'store', 'destroy'])

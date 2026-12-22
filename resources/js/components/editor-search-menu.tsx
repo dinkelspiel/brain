@@ -6,10 +6,23 @@ import { SEARCH_DELAY } from '@/components/command-palette';
 import { PaletteOptions } from '@/components/palette-list';
 import type { PaletteItem } from '@/components/palette-list';
 import { filterTags } from '@/components/tag-picker';
+import { editorCommands } from '@/components/editor-commands';
+import { insertCalendarNode } from '@/components/editor-calendar-node';
+import type { CalendarNodeName } from '@/components/editor-calendar-node';
 import { closeEditorSearch, editorSearchKey } from '@/components/editor-search';
 import type { EditorSearchRange } from '@/components/editor-search';
 import { useDocumentSearch, useDocuments } from '@/hooks/use-documents';
+import { useEvents } from '@/hooks/use-events';
+import { useReminders } from '@/hooks/use-reminders';
 import { useTags } from '@/hooks/use-tags';
+import { formatEventDate, sortByRelevance } from '@/lib/events';
+import { fuzzyFilter } from '@/lib/fuzzy';
+import { formatDeadline, sortRemindersByRelevance } from '@/lib/reminders';
+import { cn } from '@/lib/utils';
+
+/** A command, a space and the title of an existing event or reminder. */
+const EVENT_SEARCH = /^event\s+(.*)$/i;
+const REMINDER_SEARCH = /^reminder\s+(.*)$/i;
 
 export type SearchMenuKeyDown = (event: KeyboardEvent) => boolean;
 
@@ -48,9 +61,11 @@ function replaceSearch(
 export function EditorSearchMenu({
     editor,
     keyDownRef,
+    onCreate,
 }: {
     editor: Editor;
     keyDownRef: RefObject<SearchMenuKeyDown>;
+    onCreate: (name: CalendarNodeName) => void;
 }) {
     const search = useEditorState({
         editor,
@@ -74,6 +89,43 @@ export function EditorSearchMenu({
         return null;
     }
 
+    if (search.trigger === '/') {
+        const eventQuery = EVENT_SEARCH.exec(search.query);
+
+        if (eventQuery) {
+            return (
+                <EventResults
+                    editor={editor}
+                    search={search}
+                    keyDownRef={keyDownRef}
+                    query={eventQuery[1]}
+                />
+            );
+        }
+
+        const reminderQuery = REMINDER_SEARCH.exec(search.query);
+
+        if (reminderQuery) {
+            return (
+                <ReminderResults
+                    editor={editor}
+                    search={search}
+                    keyDownRef={keyDownRef}
+                    query={reminderQuery[1]}
+                />
+            );
+        }
+
+        return (
+            <CommandResults
+                editor={editor}
+                search={search}
+                keyDownRef={keyDownRef}
+                onCreate={onCreate}
+            />
+        );
+    }
+
     return search.trigger === '#' ? (
         <TagResults editor={editor} search={search} keyDownRef={keyDownRef} />
     ) : (
@@ -81,6 +133,107 @@ export function EditorSearchMenu({
             editor={editor}
             search={search}
             keyDownRef={keyDownRef}
+        />
+    );
+}
+
+function CommandResults({
+    editor,
+    search,
+    keyDownRef,
+    onCreate,
+}: ResultsProps & { onCreate: (name: CalendarNodeName) => void }) {
+    const items = fuzzyFilter(
+        editorCommands,
+        search.query.trim(),
+        (command) => command.name,
+    ).map((command) => ({
+        key: `command-${command.name}`,
+        label: `/${command.name}`,
+        hint: command.shorthand,
+        run: () => command.run({ editor, range: search, onCreate }),
+    }));
+
+    return (
+        <SearchDropdown
+            editor={editor}
+            search={search}
+            keyDownRef={keyDownRef}
+            items={items}
+            label="Commands"
+            isLoading={false}
+        />
+    );
+}
+
+function EventResults({
+    editor,
+    search,
+    keyDownRef,
+    query,
+}: ResultsProps & { query: string }) {
+    const events = useEvents();
+
+    const items = fuzzyFilter(
+        sortByRelevance(events.data ?? [], new Date()),
+        query,
+        (event) => event.title,
+    ).map((event) => ({
+        key: `event-${event.id}`,
+        label: event.title,
+        hint: formatEventDate(event),
+        run: () => {
+            insertCalendarNode(editor, 'event', event, search);
+            editor.view.focus();
+        },
+    }));
+
+    return (
+        <SearchDropdown
+            editor={editor}
+            search={search}
+            keyDownRef={keyDownRef}
+            items={items}
+            label="Events"
+            isLoading={events.isPending}
+            className="w-full max-w-xl"
+            listClassName="max-h-96"
+        />
+    );
+}
+
+function ReminderResults({
+    editor,
+    search,
+    keyDownRef,
+    query,
+}: ResultsProps & { query: string }) {
+    const reminders = useReminders();
+
+    const items = fuzzyFilter(
+        sortRemindersByRelevance(reminders.data ?? []),
+        query,
+        (reminder) => reminder.title,
+    ).map((reminder) => ({
+        key: `reminder-${reminder.id}`,
+        label: reminder.title,
+        hint: reminder.completed_at ? 'finished' : formatDeadline(reminder),
+        run: () => {
+            insertCalendarNode(editor, 'reminder', reminder, search);
+            editor.view.focus();
+        },
+    }));
+
+    return (
+        <SearchDropdown
+            editor={editor}
+            search={search}
+            keyDownRef={keyDownRef}
+            items={items}
+            label="Reminders"
+            isLoading={reminders.isPending}
+            className="w-full max-w-xl"
+            listClassName="max-h-96"
         />
     );
 }
@@ -165,10 +318,14 @@ function SearchDropdown({
     items,
     label,
     isLoading,
+    className = 'w-72',
+    listClassName = 'max-h-64',
 }: ResultsProps & {
     items: PaletteItem[];
     label: string;
     isLoading: boolean;
+    className?: string;
+    listClassName?: string;
 }) {
     const listId = useId();
     const [active, setActive] = useState({ query: search.query, index: 0 });
@@ -227,7 +384,10 @@ function SearchDropdown({
                 left: coords.left - box.left,
                 top: coords.bottom - box.top,
             }}
-            className="absolute z-10 w-72 rounded-sm border border-mauve-300 bg-white text-sm dark:border-mauve-700 dark:bg-mauve-950"
+            className={cn(
+                'absolute z-10 rounded-sm border border-mauve-300 bg-white text-sm dark:border-mauve-700 dark:bg-mauve-950',
+                className,
+            )}
         >
             {items.length === 0 ? (
                 <p className="px-3 py-1 text-mauve-600 dark:text-mauve-400">
@@ -243,7 +403,7 @@ function SearchDropdown({
                         setActive({ query: search.query, index })
                     }
                     onRun={(item) => item.run()}
-                    className="max-h-64"
+                    className={listClassName}
                 />
             )}
         </div>

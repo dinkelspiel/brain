@@ -1,21 +1,21 @@
-import { router, usePage } from '@inertiajs/react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
-import { toast } from 'sonner';
+import { router, usePage } from "@inertiajs/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { toast } from "sonner";
 import {
     destroy,
     index,
     store,
-} from '@/actions/App/Http/Controllers/Api/V1/OpenDocumentController';
-import { apiRequest } from '@/lib/api';
-import { home } from '@/routes';
-import { show } from '@/routes/documents';
-import type { DocumentData } from '@/types';
+} from "@/actions/App/Http/Controllers/Api/V1/OpenDocumentController";
+import { apiRequest } from "@/lib/api";
+import { home } from "@/routes";
+import { show } from "@/routes/documents";
+import type { DocumentData } from "@/types";
 
 type Wrapped<T> = { data: T };
 
 export const openDocumentKeys = {
-    list: ['open-documents'] as const,
+    list: ["open-documents"] as const,
 };
 
 export function useOpenDocuments() {
@@ -73,7 +73,7 @@ export function useCloseDocument() {
 export function useActiveDocumentId() {
     const { component, props } = usePage<{ documentId?: number }>();
 
-    return component === 'documents/show' || component === 'documents/history'
+    return component === "documents/show" || component === "documents/history"
         ? props.documentId
         : undefined;
 }
@@ -123,7 +123,7 @@ export function useDocumentTabShortcuts() {
                 event.metaKey ||
                 !documents?.length ||
                 (event.target instanceof Element &&
-                    event.target.closest('dialog'))
+                    event.target.closest("dialog"))
             ) {
                 return;
             }
@@ -145,9 +145,9 @@ export function useDocumentTabShortcuts() {
             }
         }
 
-        window.addEventListener('keydown', onKeyDown, { capture: true });
+        window.addEventListener("keydown", onKeyDown, { capture: true });
 
         return () =>
-            window.removeEventListener('keydown', onKeyDown, { capture: true });
+            window.removeEventListener("keydown", onKeyDown, { capture: true });
     }, [documents, activeDocumentId]);
 }

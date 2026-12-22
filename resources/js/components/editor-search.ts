@@ -1,10 +1,10 @@
 import { Extension } from '@tiptap/core';
-import type { Editor } from '@tiptap/core';
+import type { Editor } from '@tiptap/react';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
-export type EditorSearchTrigger = '#' | '$';
+export type EditorSearchTrigger = '#' | '$' | '/';
 
 export type EditorSearchRange = {
     trigger: EditorSearchTrigger;
@@ -12,7 +12,7 @@ export type EditorSearchRange = {
     to: number;
 };
 
-const TRIGGERS = ['#', '$'];
+const TRIGGERS = ['#', '$', '/'];
 
 const SEARCH_CLASS =
     'rounded-sm border border-mauve-300 bg-mauve-100 dark:border-mauve-700 dark:bg-mauve-800';
@@ -39,11 +39,48 @@ function isActive(search: EditorSearchRange, state: EditorState): boolean {
         return false;
     }
 
-    return doc.resolve(search.from).parent === doc.resolve(search.to).parent;
+    if (doc.resolve(search.from).parent !== doc.resolve(search.to).parent) {
+        return false;
+    }
+
+    return (
+        search.trigger !== '/' ||
+        !/^\s/.test(doc.textBetween(search.from + 1, search.to))
+    );
+}
+
+/**
+ * A slash is common inside words, dates and URLs, so it only starts a command
+ * at the start of a line or after a space.
+ */
+function canStart(trigger: string, state: EditorState, from: number): boolean {
+    const $from = state.doc.resolve(from);
+
+    return (
+        trigger !== '/' ||
+        $from.parentOffset === 0 ||
+        /\s/.test(state.doc.textBetween(from - 1, from, '\n', '\n'))
+    );
 }
 
 export function closeEditorSearch(editor: Editor): void {
     editor.view.dispatch(editor.state.tr.setMeta(editorSearchKey, 'close'));
+}
+
+/**
+ * Replaces the range with the trigger and searches from there, as if it was typed.
+ */
+export function startEditorSearch(
+    editor: Editor,
+    { from, to }: { from: number; to: number },
+    trigger: EditorSearchTrigger,
+): void {
+    editor.view.dispatch(
+        editor.state.tr
+            .insertText(trigger, from, to)
+            .setMeta(editorSearchKey, { trigger, from, to: from + 1 }),
+    );
+    editor.view.focus();
 }
 
 export const EditorSearch = Extension.create({
@@ -94,6 +131,7 @@ export const EditorSearch = Extension.create({
                         if (
                             !TRIGGERS.includes(text) ||
                             editorSearchKey.getState(view.state) ||
+                            !canStart(text, view.state, from) ||
                             $from.parent.type.spec.code ||
                             $from.marks().some((mark) => mark.type.spec.code)
                         ) {

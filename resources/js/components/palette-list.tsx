@@ -7,6 +7,7 @@ export type PaletteItem = {
     label: string;
     excerpt?: string | null;
     date?: string;
+    hint?: string;
     run: () => void;
 };
 
@@ -71,6 +72,11 @@ export function PaletteOptions({
                             </div>
                         )}
                     </div>
+                    {item.hint && (
+                        <span className="shrink-0 font-mono text-xs text-mauve-600 dark:text-mauve-400">
+                            {item.hint}
+                        </span>
+                    )}
                     {item.date && (
                         <span className="shrink-0 font-mono text-xs text-mauve-600 dark:text-mauve-400">
                             {formatDateTime(item.date)}

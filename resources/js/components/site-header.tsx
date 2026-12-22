@@ -10,12 +10,10 @@ import {
 } from '@/hooks/use-open-documents';
 import { useLogout } from '@/hooks/use-session';
 import { cn } from '@/lib/utils';
-import { home } from '@/routes';
+import { calendar, home } from '@/routes';
 import { show } from '@/routes/documents';
 
 export const HeaderActionsContext = createContext<HTMLElement | null>(null);
-
-const TAB_TITLE_LENGTH = 10;
 
 const tabClassName = (isActive: boolean) =>
     cn(
@@ -24,12 +22,6 @@ const tabClassName = (isActive: boolean) =>
             ? 'bg-mauve-800 text-white dark:bg-mauve-800 dark:text-mauve-50'
             : 'text-mauve-700 dark:text-mauve-300',
     );
-
-function tabTitle(title: string): string {
-    return title.length > TAB_TITLE_LENGTH
-        ? `${title.slice(0, TAB_TITLE_LENGTH)}...`
-        : title;
-}
 
 export function HeaderActions({ children }: { children: ReactNode }) {
     const container = use(HeaderActionsContext);
@@ -63,6 +55,15 @@ export function SiteHeader({
                     >
                         index
                     </Link>
+                    <Link
+                        href={calendar.url()}
+                        className={cn(
+                            tabClassName(component === 'calendar/index'),
+                            'px-3 py-0.5 hover:underline',
+                        )}
+                    >
+                        calendar
+                    </Link>
                     {openDocuments.data?.map((document) => (
                         <div
                             key={document.id}
@@ -72,10 +73,9 @@ export function SiteHeader({
                         >
                             <Link
                                 href={show.url(document.id)}
-                                title={document.title}
                                 className="py-0.5 pl-3 whitespace-nowrap hover:underline"
                             >
-                                {tabTitle(document.title)}
+                                {document.title}
                             </Link>
                             <button
                                 type="button"

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
@@ -18,11 +19,13 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $username
  * @property string $password
  * @property string|null $remember_token
+ * @property string|null $calendar_token The secret in the link to the calendar feed
+ * @property string|null $timezone The timezone the times in the calendar feed are in
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['username', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'calendar_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -38,6 +41,19 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Turn on the calendar feed with its times in the timezone. The link stays the same once it exists.
+     */
+    public function enableCalendarFeed(string $timezone): void
+    {
+        static::query()
+            ->whereKey($this->id)
+            ->whereNull('calendar_token')
+            ->update(['calendar_token' => (string) Str::uuid()]);
+
+        $this->refresh()->forceFill(['timezone' => $timezone])->save();
     }
 
     /**

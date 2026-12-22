@@ -1,6 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { NewDocumentDialog } from '@/components/new-document-dialog';
+import { OpenReminders } from '@/components/open-reminders';
+import { UpcomingEvents } from '@/components/upcoming-events';
 import { Button } from '@/components/ui/button';
 import { HeaderActions } from '@/components/site-header';
 import { useDocuments } from '@/hooks/use-documents';
@@ -25,6 +27,9 @@ export default function DocumentsIndex() {
                 open={isCreating}
                 onClose={() => setIsCreating(false)}
             />
+
+            <OpenReminders />
+            <UpcomingEvents />
 
             {documents.isPending && (
                 <div className="animate-pulse space-y-2 py-2">

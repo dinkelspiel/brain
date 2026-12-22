@@ -12,6 +12,7 @@ import { NewDocumentForm } from '@/components/new-document-dialog';
 import { NewTagForm } from '@/components/new-tag-form';
 import { PaletteList } from '@/components/palette-list';
 import type { PaletteItem } from '@/components/palette-list';
+import { ReminderForm } from '@/components/reminder-dialog';
 import { filterTags, TagPicker } from '@/components/tag-picker';
 import { useDocumentSearch, useDocuments } from '@/hooks/use-documents';
 import {
@@ -43,7 +44,8 @@ type Session =
           onPick: (tag: Tag | null) => void;
       }
     | { kind: 'new-tag'; parent: Tag | null }
-    | { kind: 'new-document' };
+    | { kind: 'new-document' }
+    | { kind: 'new-reminder' };
 
 function recentCommandIds(): string[] {
     try {
@@ -171,6 +173,11 @@ export function CommandPalette({ children }: { children: ReactNode }) {
             run: () => open({ kind: 'new-document' }),
         },
         {
+            id: 'new-reminder',
+            label: 'New reminder',
+            run: () => open({ kind: 'new-reminder' }),
+        },
+        {
             id: 'create-tag',
             label: 'Create tag',
             run: () =>
@@ -270,6 +277,9 @@ export function CommandPalette({ children }: { children: ReactNode }) {
                 )}
                 {session?.kind === 'new-document' && (
                     <NewDocumentForm key={session.key} onClose={close} />
+                )}
+                {session?.kind === 'new-reminder' && (
+                    <ReminderForm key={session.key} onClose={close} />
                 )}
             </dialog>
         </CommandPaletteContext>

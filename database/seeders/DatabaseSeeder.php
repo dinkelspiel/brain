@@ -14,6 +14,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(DocumentSeeder::class);
+        $this->call([
+            DocumentSeeder::class,
+            EventSeeder::class,
+            ReminderSeeder::class,
+        ]);
     }
 }
